@@ -8,10 +8,14 @@ FOR LOGIN NandaSurendra;
 
 ALTER ROLE db_owner ADD MEMBER NandaSurendra;
 */
-if object_id('CoachRoster', 'U') is not null drop table CoachRoster;
-if object_id('WeeklyPredictionResults', 'U') is not null drop table WeeklyPredictionResults;
-if object_id('GamePrediction', 'U') is not null drop table GamePrediction;
+if object_id('AppUserTeam', 'U') is not null drop table AppUserTeam;
+if object_id('PlayerPosition', 'U') is not null drop table PlayerPosition;
+if object_id('TeamCoach', 'U') is not null drop table TeamCoach;
+if object_id('RosterCoach', 'U') is not null drop table RosterCoach;
 if object_id('Coach', 'U') is not null drop table Coach;
+if object_id('GamePrediction', 'U') is not null drop table GamePrediction;
+if object_id('WeeklyPredictionResults', 'U') is not null drop table WeeklyPredictionResults;
+if object_id('AppUser', 'U') is not null drop table AppUser;
 if object_id('ReturnerStats', 'U') is not null drop table ReturnerStats;
 if object_id('PunterStats', 'U') is not null drop table PunterStats;
 if object_id('KickerStats', 'U') is not null drop table KickerStats;
@@ -19,220 +23,233 @@ if object_id('DefenderStats', 'U') is not null drop table DefenderStats;
 if object_id('RBStats', 'U') is not null drop table RBStats;
 if object_id('QBStats', 'U') is not null drop table QBStats;
 if object_id('PlayerStats', 'U') is not null drop table PlayerStats;
+if object_id('Position', 'U') is not null drop table Position;
 if object_id('Player', 'U') is not null drop table Player;
 if object_id('Roster', 'U') is not null drop table Roster;
-if object_id('AppUser', 'U') is not null drop table AppUser;
 if object_id('Game', 'U') is not null drop table Game;
 if object_id('Stadium', 'U') is not null drop table Stadium;
 if object_id('Team', 'U') is not null drop table Team;
+if object_id('Conference', 'U') is not null drop table Conference;
 go
 
-Create Table Team (
-    TeamID INT NOT NULL IDENTITY(1,1),
-    UniversityName VARCHAR(50) NOT NULL,
-    TeamName VARCHAR(50) NOT NULL,
-    constraint PK_Team PRIMARY KEY (TeamID),
-    constraint UQ_Team UNIQUE (TeamName)
-);
-go
-
-Create Table Stadium (
-    StadiumID INT NOT NULL IDENTITY(1,1),
-    StadiumName VARCHAR(50) NOT NULL,
-    StadiumStreetAddress VARCHAR(50) NOT NULL,
-    StadiumCity VARCHAR(50) NOT NULL,
-    StadiumState CHAR(2) NOT NULL,
-    StadiumCapacity INT NOT NULL,
-    TypeOfField VARCHAR(50) NOT NULL,
-    TeamID INT NOT NULL,
-    constraint PK_Stadium PRIMARY KEY (StadiumID),
-    constraint UQ_Stadium UNIQUE (StadiumName, StadiumCity, StadiumState),
-    constraint CK_TypeOfField CHECK (TypeOfField IN ('Grass', 'Artificial Turf'))
-);
-go
-
-CREATE table Game (
-    GameID INT NOT NULL IDENTITY(1,1),
-    name VARCHAR(100),
-    GameDate Date NOT NULL,
-    GameTime Time NOT NULL,
-    HomeScore INT NULL,
-    AwayScore INT NULL,
-    HomeTeamID INT NULL,
-    AwayTeamID INT NULL,
-    WinnerTeamID INT NULL,
-    StadiumID INT NOT NULL,
-    constraint PK_Game PRIMARY KEY (GameID),
-    constraint UQ_Game UNIQUE (HomeTeamID, GameDate, GameTime),
-    constraint FK_Game_HomeTeam FOREIGN KEY (HomeTeamID) REFERENCES Team(TeamID),
-    constraint FK_Game_AwayTeam FOREIGN KEY (AwayTeamID) REFERENCES Team(TeamID)
-);
-go
-
-Create Table Roster(
-    RosterID INT NOT NULL IDENTITY(1,1),
-    RosterYear INT NOT NULL,
-    TeamID INT NOT NULL,
-    constraint PK_Roster PRIMARY KEY (RosterID),
-    constraint UQ_Roster_Team_Year UNIQUE (TeamID, Year),
-    constraint FK_Roster_Team FOREIGN KEY (TeamID) REFERENCES Team(TeamID)
-);
-go
-
-Create Table Player(
-    PlayerID INT IDENTITY(1,1) NOT NULL,
-    PlayerName VARCHAR(50) NOT NULL,
-    PlayerDOB DATE NOT NULL,
-    constraint PK_Player PRIMARY KEY (PlayerID),
-    constraint UQ_PlayerName UNIQUE (PlayerName, PlayerDOB)
-);
-go
-
-Create table Position (
-    PositionID INT NOT NULL IDENTITY(1,1),
-    PositionName CHAR(50) NOT NULL,
-    constraint PK_Position PRIMARY KEY (PositionID),
-    constraint UQ_Position UNIQUE (PositionName),
-    constraint CK_PositionName CHECK (PositionName IN ('QB', 'RB', 'WR', 'TE', 'OL', 'DL', 'LB', 'CB', 'S', 'K', 'P', 'KR', 'PR'));
-
-
+create table Conference(
+    ConferenceId int identity(1,1) not null,
+    ConferenceName char(50) not null,
+    CONSTRAINT UQ_ConferenceName unique (ConferenceName),
+    constraint PK_Conference primary key (ConferenceId),
 )
-
-Create Table PlayerStats (
-    PlayerStatsID INT NOT NULL IDENTITY(1,1),
-    PlayerID INT NOT NULL,
-    RosterID INT NOT NULL,
-    foreign key (PlayerID) references Player(PlayerID),
-    foreign key (RosterID) references Roster(RosterID),
-    constraint PK_PlayerStats PRIMARY KEY (PlayerStatsID),
-    constraint PK_PlayerStats UNIQUE (PlayerID, RosterID),
+go
+create table Team(
+    TeamId int identity(1,1) not null,
+    TeamName char(50) not null,
+    ConferenceId int not null,
+    UniversityName varchar(50) not null,
+    CurrentTeamRecord varchar(10) null,
+    foreign key (ConferenceId) references Conference(ConferenceId),
+    constraint PK_Team primary key (TeamId),
 );
 go
-
-Create Table QBStats (
-    QBStatsID INT NOT NULL,
-    RosterID INT NOT NULL,
-    PassingCompletions INT NULL,
-    PassingAttempts INT NULL,
-    PassingYards INT NULL,
-    PassingTouchdowns INT NULL,
-    Interceptions INT NULL,
-    SacksTaken INT NULL,
-    constraint PK_QBStats PRIMARY KEY (QBStatsID),
-    constraint FK_QBStats_PlayerStats FOREIGN KEY (PlayerStatsID);
-    --REFERENCES PlayerStats(PlayerStatsID)
-go
-
-Create Table RBStats (
-    RBStatsID INT NOT NULL,
-    RosterID INT NOT NULL,
-    RushingAttempts INT NULL,
-    RushingYards INT NULL,
-    RushingTouchdowns INT NULL,
-    Receptions INT NULL,
-    ReceivingYards INT NULL,
-    ReceivingTouchdowns INT NULL,
-    Fumbles INT NULL,
-    constraint PK_RBStats PRIMARY KEY (RBStatsID),
-    constraint FK_RBStats_PlayerStats FOREIGN KEY (RBStatsID) 
-    --REFERENCES PlayerStats(PlayerStatsID)
+create table Stadium(
+    StadiumId int identity(1,1) not null,
+    StadiumName char(50) not null,
+    StadiumAddress varchar(50) not null,
+    StadiumCapacity int not null,
+    StadiumGrassType char(20) not null,
+    TeamId int not null,
+    foreign key (TeamId) references Team(TeamId),
+    constraint PK_Stadium primary key (StadiumId),
+    constraint CK_TypeOfGrass check (StadiumGrassType in ('Artificial Turf', 'Grass'))
 );
 go
-
-Create Table DefenderStats (
-    DefenderStatsID INT NOT NULL,
-    RosterID INT NOT NULL,
-    TotalTackles DECIMAL(5,1) NULL,
-    Sacks DECIMAL(4,1) NULL,
-    Interceptions INT NULL,
-    PassBreakups INT NULL,
-    ForcedFumbles INT NULL,
-    FumbleRecoveries INT NULL,
-    PassesDefended INT NULL,
-    DefensiveTouchdowns INT NULL,
-    constraint PK_DefenderStats PRIMARY KEY (DefenderStatsID),
-    constraint FK_DefenderStats_PlayerStats FOREIGN KEY (DefenderStatsID) 
-    --REFERENCES PlayerStats(PlayerStatsID)
+create table Game(
+    GameId int identity(1,1) not null,
+    GameDate date not null,
+    GameTime time not null,
+    HomeScore int null,
+    AwayScore int null,
+    HomeTeamId int not null,
+    AwayTeamId int not null,
+    WinnerTeamId int null,
+    StadiumId int null,
+    foreign key (HomeTeamId) references Team(TeamId),
+    foreign key (AwayTeamId) references Team(TeamId),
+    foreign key (StadiumId) references Stadium(StadiumId),
+    CONSTRAINT FK_GameHomeTeam foreign key (HomeTeamId) references Team(TeamId),
+    CONSTRAINT FK_GameAwayTeam foreign key (AwayTeamId) references Team(TeamId),
+    constraint UQ_GameDateTime unique (HomeTeamId, GameDate, GameTime),
+    constraint PK_Game primary key (GameId),
 );
 go
-
-Create Table ReturnerStats (
-    ReturnerStatsID INT NOT NULL,
-    RosterID INT NOT NULL,
-    KickReturns INT NULL,
-    KickReturnYards INT NULL,
-    KickReturnTouchdowns INT NULL,
-    PuntReturns INT NULL,
-    PuntReturnYards INT NULL,
-    PuntReturnTouchdowns INT NULL,
-    constraint PK_ReturnerStats PRIMARY KEY (ReturnerStatsID),
-    constraint FK_ReturnerStats_PlayerStats FOREIGN KEY (ReturnerStatsID) 
-    --REFERENCES PlayerStats(PlayerStatsID)
+create table Roster(
+    RosterId int identity(1,1) not null,
+    TeamId int not null,
+    RosterYear int not null,
+    RosterWins int not null,
+    RosterLosses int not null,
+    RosterTies int not null,
+    foreign key (TeamId) references Team(TeamId),
+    constraint PK_Roster primary key (RosterId),
 );
 go
-
-Create Table KickerStats (
-    KickerStatsID INT NOT NULL,
-    RosterID INT NOT NULL,
-    FieldGoalsMade INT NULL,
-    FieldGoalsAttempted INT NULL,
-    ExtraPointsMade INT NULL,
-    ExtraPointsAttempted INT NULL,
-    constraint PK_KickerStats PRIMARY KEY (KickerStatsID),
-    constraint FK_KickerStats_PlayerStats FOREIGN KEY (KickerStatsID) 
-    --REFERENCES PlayerStats(PlayerStatsID)
+create table Player(
+    PlayerId int identity(1,1) not null,
+    PlayerName char(50) not null,
+    PlayerDOB date not null,
+    constraint PK_Player primary key (PlayerId),
+    constraint UQ_PlayerName unique (PlayerName, PlayerDOB),
 );
 go
-
-Create Table PunterStats (
-    PunterStatsID INT NOT NULL,
-    RosterID INT NOT NULL,
-    Punts INT NULL,
-    PuntYards INT NULL,
-    LongestPunt INT NULL,
-    YardsPerPunt DECIMAL(3,1) NULL,
-    constraint PK_PunterStats PRIMARY KEY (PunterStatsID),
-    constraint FK_PunterStats_PlayerStats FOREIGN KEY (PunterStatsID) 
-    --REFERENCES PlayerStats(PlayerStatsID)
+create table Position(
+    PositionId int identity(1,1) not null,
+    PositionName char(50) not null,
+    constraint PK_Position primary key (PositionId),
+    constraint UQ_PositionName unique (PositionName),
+    constraint CK_PositionName check (PositionName in ('QB', 'RB', 'WR', 'TE', 'OL', 'DL', 'LB', 'CB', 'S', 'K', 'P', 'R'))
+)
+create table PlayerStats(
+    PlayerStatsId int identity(1,1) not null,
+    PlayerId int not null,
+    RosterId int not null,
+    foreign key (PlayerId) references Player(PlayerId),
+    foreign key (RosterId) references Roster(RosterId),
+    constraint PK_PlayerStats primary key (PlayerStatsId),
+    constraint UQ_PlayerRoster unique (PlayerId, RosterId)
 );
 go
-
-Create Table AppUser (
-    AppUserID INT NOT NULL IDENTITY(1,1),
-    FirstName VARCHAR(50) NOT NULL,
-    LastName VARCHAR(50) NOT NULL,
-    Email VARCHAR(255) NOT NULL,
-    Password VARCHAR(255) NOT NULL,
-    constraint PK_AppUser PRIMARY KEY (AppUserID),
-    constraint UQ_AppUser_Email UNIQUE (Email)
+create table QBStats(
+    QBStatsId int not null,
+    PassingAttempts int not null,
+    PassingCompletions int not null,
+    PassingYards int not null,
+    PassingTouchdowns int not null,
+    Interceptions int not null,
+    constraint PK_QBStats primary key (QBStatsId),
+    constraint FK_QBStats_PlayerStats foreign key (QBStatsId) 
+    references PlayerStats(PlayerStatsId),
 );
 go
-
-Create Table Coach (
-    CoachID INT NOT NULL IDENTITY(1,1),
-    CoachName VARCHAR(100) NOT NULL,
-    constraint PK_Coach PRIMARY KEY (CoachID)
+create table RBStats(
+    RBStatsId int not null,
+    RushingAttempts int not null,
+    RushingYards int not null,
+    RushingTouchdowns int not null,
+    LongestRush int not null,
+    Fumbles int not null,
+    constraint PK_RBStats primary key (RBStatsId),
+    constraint FK_RBStats_PlayerStats foreign key (RBStatsId) 
+    references PlayerStats(PlayerStatsId),
 );
 go
-
-Create Table GamePrediction (
-    GamePredictionID INT NOT NULL IDENTITY(1,1),
-    PredictionDateTime DATETIME2 NOT NULL,
-    AppUserID INT NOT NULL,
-    GameID INT NOT NULL,
-    constraint PK_GamePrediction PRIMARY KEY (GamePredictionID),
-    constraint FK_GamePrediction_AppUser FOREIGN KEY (AppUserID) REFERENCES AppUser(AppUserID),
-    constraint FK_GamePrediction_Game FOREIGN KEY (GameID) REFERENCES Game(GameID)
+create table DefenderStats(
+    DefenderStatsId int not null,
+    Tackles int not null,
+    Sacks int not null,
+    Interceptions int not null,
+    ForcedFumbles int not null,
+    DefensiveTouchdowns int not null,
+    constraint PK_DefenderStats primary key (DefenderStatsId),
+    constraint FK_DefenderStats_PlayerStats foreign key (DefenderStatsId) 
+    references PlayerStats(PlayerStatsId),
+);
+GO
+create table KickerStats(
+    KickerStatsId int not null,
+    FieldGoalsMade int not null,
+    FieldGoalsAttempted int not null,
+    ExtraPointsMade int not null,
+    ExtraPointsAttempted int not null,
+    LongestFieldGoal int not null,
+    constraint PK_KickerStats primary key (KickerStatsId),
+    constraint FK_KickerStats_PlayerStats foreign key (KickerStatsId) references PlayerStats(PlayerStatsId),
+);
+GO
+create table PunterStats(
+    PunterStatsId int not null,
+    Punts int not null,
+    PuntYards int not null,
+    LongestPunt int not null,
+    constraint PK_PunterStats primary key (PunterStatsId),
+    constraint FK_PunterStats_PlayerStats foreign key (PunterStatsId) references PlayerStats(PlayerStatsId),
+);
+GO
+create table ReturnerStats(
+    ReturnerStatsId int not null,
+    KickReturns int not null,
+    KickReturnYards int not null,
+    KickReturnLong int not null,
+    KickReturnTouchdowns int not null,
+    PuntReturns int not null,
+    PuntReturnYards int not null,
+    PuntReturnTouchdowns int not null,
+    PuntReturnLong int not null,
+    constraint PK_ReturnerStats primary key (ReturnerStatsId),
+    constraint FK_ReturnerStats_PlayerStats foreign key (ReturnerStatsId) references PlayerStats(PlayerStatsId),
 );
 go
-
-Create Table WeeklyPredictionResults (
-    WPRID INT NOT NULL IDENTITY(1,1),
-    StartDate DATE NOT NULL,
-    NumberOfCorrectPredictions INT NOT NULL,
-    AppUserID INT NOT NULL,
-    constraint PK_WeeklyPredictionResults PRIMARY KEY (WPRID),
-    constraint FK_WeeklyPredictionResults_AppUser FOREIGN KEY (AppUserID) REFERENCES AppUser(AppUserID)
+create table AppUser(
+    UserId int identity(1,1) not null,
+    UserFName char(50) not null,
+    UserLName char(50) not null,
+    UserDOB date not null,
+    UserEmail varchar(50) not null,
+    UserRole char(50) not null,
+    CONSTRAINT UQ_UserEmail unique (UserEmail),
+    constraint PK_AppUser primary key (UserId),
 );
 go
-
+create table WeeklyPredictionResults(
+    WeeklyPredictionResultsId int identity(1,1) not null,
+    UserId int not null,
+    StartDate date not null,
+    TeamId int not null,
+    NumberOfCorrectPredictions int not null,
+    TotalDifferenceFromPredictedMargins int not null,
+    foreign key (TeamId) references Team(TeamId),
+    foreign key (UserId) references AppUser(UserId),
+    constraint PK_WeeklyPredictionResults primary key (WeeklyPredictionResultsId),
+);
+go 
+create table GamePrediction(
+    GamePredictionId int identity(1,1) not null,
+    UserId int not null,
+    GameId int not null,
+    PredictionDateTime datetime not null,
+    PredictedMargin int not null,
+    foreign key (UserId) references AppUser(UserId),
+    foreign key (GameId) references Game(GameId),
+    constraint PK_GamePrediction primary key (GamePredictionId),
+);
+GO
+create table Coach(
+    CoachId int identity(1,1) not null,
+    CoachName char(50) not null,    
+    constraint PK_Coach primary key (CoachId),
+);
+GO
+create table TeamCoach(
+    TeamCoachId int identity(1,1) not null,
+    TeamId int not null,
+    CoachId int not null,
+    CoachRole char(50) not null,
+    foreign key (TeamId) references Team(TeamId),
+    foreign key (CoachId) references Coach(CoachId),
+    constraint PK_TeamCoach primary key (TeamCoachId),
+);
+go 
+create table PlayerPosition(
+    PlayerPositionId int identity(1,1) not null,
+    PlayerId int not null,
+    PositionId int not null,
+    foreign key (PlayerId) references Player(PlayerId),
+    foreign key (PositionId) references Position(PositionId),
+    constraint PK_PlayerPosition primary key (PlayerPositionId),
+);
+go
+create table AppUserTeam(
+    AppUserTeamId int identity(1,1) not null,
+    UserId int not null,
+    TeamId int not null,
+    foreign key (UserId) references AppUser(UserId),
+    foreign key (TeamId) references Team(TeamId),
+    constraint PK_AppUserTeam primary key (AppUserTeamId),
+);
